@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 from app import db
@@ -5,14 +6,16 @@ from app import db
 
 def parse(path: Path) -> list[tuple[str, str, str]]:
     """Split a section file into (section, title, content) rows, one per ## heading."""
+    section = re.sub(r"^\d+-", "", path.stem)
     entries = []
     for block in path.read_text(encoding="utf-8").split("\n## ")[1:]:
         title, _, content = block.partition("\n")
-        entries.append((path.stem, title.strip(), content.strip()))
+        entries.append((section, title.strip(), content.strip()))
     return entries
 
 
 with db.connect() as conn:
+    conn.execute("delete from knowledge_base where section ~ '^\\d+-'")
     for path in sorted(Path("knowledge-base").glob("*.md")):
         rows = parse(path)
         for section, title, content in rows:

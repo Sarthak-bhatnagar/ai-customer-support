@@ -90,10 +90,21 @@ def list_sections() -> list[str]:
 
 def get_section(section: str) -> list[dict]:
     with connect() as conn:
-        return conn.execute(
+        rows = conn.execute(
             "select title, content from knowledge_base where section = %s order by id",
             (section,),
-        ).fetchall() 
+        ).fetchall()
+        if rows:
+            return rows
+        return conn.execute(
+            """
+            select title, content
+            from knowledge_base
+            where regexp_replace(section, '^\\d+-', '') = regexp_replace(%s, '^\\d+-', '')
+            order by id
+            """,
+            (section,),
+        ).fetchall()
         
 def list_events(limit: int = 100) -> list[dict]:
     with connect() as conn:
